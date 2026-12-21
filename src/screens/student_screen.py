@@ -1,6 +1,6 @@
 import streamlit as st
 
-from src.ui.base_layout import style_background_dashboard, style_base_layout
+from src.ui.base_layout import style_background_dashboard, style_base_layout, camera_status_badge, CAMERA_STATUS_RINGS
 
 from src.components.header import header_dashboard, portal_topbar
 from PIL import Image, ImageEnhance, ImageOps
@@ -156,7 +156,14 @@ def student_screen():
     """, unsafe_allow_html=True)
 
     ring_light_on = st.toggle("Screen Glow", value=True, key="student_ring_light")
-    ring_style = "border: 5px solid #6366F1; box-shadow: 0 0 18px 4px rgba(99, 102, 241, 0.28), 0 0 36px 10px rgba(99, 102, 241, 0.14);" if ring_light_on else "border: 3px solid var(--upa-border-strong); box-shadow: var(--upa-shadow-md);"
+
+    # Live camera ring state: color reflects what the last capture detected.
+    face_status = st.session_state.get("face_camera_status", "idle")
+    ring_border, ring_glow_rgb = CAMERA_STATUS_RINGS.get(face_status, CAMERA_STATUS_RINGS["idle"])
+    if ring_light_on:
+        ring_style = f"border: 5px solid {ring_border}; box-shadow: 0 0 18px 4px rgba({ring_glow_rgb}, 0.30), 0 0 36px 10px rgba({ring_glow_rgb}, 0.15);"
+    else:
+        ring_style = f"border: 3px solid {ring_border}; box-shadow: var(--upa-shadow-md);"
     preview_filter = "brightness(1.08) contrast(1.04)" if ring_light_on else "none"
     st.markdown(f"""
         <style>
@@ -203,19 +210,33 @@ def student_screen():
         st.session_state.setdefault("face_capture_attempt", 0)
         attempt = st.session_state.face_capture_attempt
         first_photo = st.camera_input("Center your face", key=f"student_face_capture_{attempt}")
+
+        # Status pill under the camera reflects the most recent detection result.
+        status_message = {
+            "idle": "Waiting for your capture",
+            "success": "Face detected clearly",
+            "warn": "Issue with last capture — see the note below",
+            "error": "No face found in last capture",
+        }
+        camera_status_badge(face_status, status_message.get(face_status, status_message["idle"]))
+
         liveness_reference = st.session_state.get("face_liveness_reference")
 
         if liveness_reference is None and first_photo:
             img, quality_error = prepare_face_image(first_photo)
             if quality_error:
+                st.session_state.face_camera_status = "warn"
                 st.warning(quality_error)
             else:
                 embeddings = get_face_embeddings(img)
                 if len(embeddings) == 0:
+                    st.session_state.face_camera_status = "error"
                     st.warning("Face not found. Center your face and try again.")
                 elif len(embeddings) > 1:
+                    st.session_state.face_camera_status = "warn"
                     st.warning("More than one face was found. Capture with only your face in view.")
                 else:
+                    st.session_state.face_camera_status = "success"
                     st.session_state.face_liveness_reference = embeddings[0].tolist()
                     st.rerun()
 
@@ -231,15 +252,18 @@ def student_screen():
             if liveness_photo:
                 img, quality_error = prepare_face_image(liveness_photo)
                 if quality_error:
+                    st.session_state.face_camera_status = "warn"
                     st.warning(quality_error)
                 else:
                     embeddings = get_face_embeddings(img)
                     if len(embeddings) != 1:
+                        st.session_state.face_camera_status = "error"
                         st.warning("Capture one clear face to finish verification.")
                     else:
                         reference = np.asarray(liveness_reference, dtype=np.float64)
                         movement = float(np.linalg.norm(reference - embeddings[0]))
                         if movement < 0.015:
+                            st.session_state.face_camera_status = "warn"
                             st.warning("I could not confirm the head movement. Turn slightly left and capture again.")
                         else:
                             st.session_state.verified_face_image = img.tolist()

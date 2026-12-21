@@ -37,6 +37,10 @@ _ANIMATIONS_CSS = """
         70%  { box-shadow: 0 0 0 14px rgba(79, 70, 229, 0); }
         100% { box-shadow: 0 0 0 0 rgba(79, 70, 229, 0); }
     }
+    @keyframes upa-pulse-dot {
+        0%, 100% { opacity: 1; transform: scale(1); }
+        50%      { opacity: 0.55; transform: scale(0.82); }
+    }
     @keyframes upa-bar-grow {
         from { transform: scaleX(0); }
         to   { transform: scaleX(1); }
@@ -411,5 +415,49 @@ def progress_bar(percent, height="8px", margin="8px 0 4px 0"):
     st.markdown(f"""
         <div class="upa-progress-track" style="height: {height};">
             <div class="upa-progress-fill" style="width: {pct}%;"></div>
+        </div>
+    """, unsafe_allow_html=True)
+
+
+# Camera frame status colors: border + matching glow for the face-capture ring.
+CAMERA_STATUS_RINGS = {
+    "idle": ("#6366F1", "99, 102, 241"),
+    "success": ("#10B981", "16, 185, 129"),
+    "error": ("#EF4444", "239, 68, 68"),
+    "warn": ("#F59E0B", "245, 158, 11"),
+}
+
+_CAMERA_BADGE_COLORS = {
+    "idle": ("var(--upa-indigo-soft)", "var(--upa-indigo-border)", "var(--upa-indigo-deep)", "#4F46E5"),
+    "success": ("#E7F9F0", "#B5E8CE", "#0E8A5F", "#10B981"),
+    "error": ("#FDECEC", "#F5C6C6", "#B93333", "#EF4444"),
+    "warn": ("#FDF4E3", "#F0DCB4", "#9C6B0C", "#F59E0B"),
+}
+
+
+def camera_status_badge(status, message):
+    """Live status pill shown under the camera frame while capturing a face."""
+    bg, border, text, dot = _CAMERA_BADGE_COLORS.get(status, _CAMERA_BADGE_COLORS["idle"])
+    st.markdown(f"""
+        <div style="
+            display: flex; align-items: center; justify-content: center; gap: 10px;
+            width: fit-content; margin: 0 auto 14px;
+            background: {bg};
+            border: 1px solid {border};
+            padding: 9px 18px;
+            border-radius: 99px;
+            font-family: 'Inter', sans-serif;
+            font-size: 0.875rem;
+            font-weight: 600;
+            color: {text};
+            box-shadow: var(--upa-shadow-sm);
+            animation: upa-fade-up 0.35s var(--upa-ease) both;
+        ">
+            <span aria-hidden="true" style="
+                width: 9px; height: 9px; border-radius: 50%;
+                background: {dot}; flex-shrink: 0;
+                animation: upa-pulse-dot 1.6s ease-in-out infinite;
+            "></span>
+            {message}
         </div>
     """, unsafe_allow_html=True)
