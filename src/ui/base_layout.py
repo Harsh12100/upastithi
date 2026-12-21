@@ -117,10 +117,17 @@ _BASE_LAYOUT_CSS = """
     .stTextInput input::placeholder, .stTextArea textarea::placeholder { color: var(--upa-text-3) !important; }
     .stTextInput input:focus, .stTextArea textarea:focus, .stSelectbox > div > div:focus {
         border-color: var(--upa-indigo) !important;
-        box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.14) !important;
+        box-shadow: 0 0 0 4px rgba(79, 70, 229, 0.12), 0 8px 18px rgba(79, 70, 229, 0.10) !important;
+        background: #FDFDFF !important;
         outline: none !important;
     }
-    .stTextInput label, .stSelectbox label {
+    .stTextInput input, .stTextArea textarea {
+        transition: border-color 0.25s var(--upa-ease), box-shadow 0.25s var(--upa-ease), background 0.25s var(--upa-ease) !important;
+    }
+    .stTextInput:hover input, .stTextArea:hover textarea { border-color: #B7C0E8 !important; }
+    .stTextInput:focus-within label, .stTextArea:focus-within label { color: var(--upa-indigo) !important; }
+    .stTextInput label, .stTextArea label, .stSelectbox label {
+        transition: color 0.25s var(--upa-ease);
         color: var(--upa-text-2) !important;
         font-size: 0.875rem !important;
         font-weight: 600 !important;
@@ -335,6 +342,42 @@ def style_background_dashboard():
             }}
         </style>
         {_floating_orbs()}
+    """, unsafe_allow_html=True)
+
+
+def style_login_panel(element_keys, max_width="520px"):
+    """
+    Wraps the given Streamlit element keys (e.g. ['teacher_login_username'])
+    in a floating, glassy card with soft elevation and entrance animation.
+    """
+    selectors = ", ".join(f".st-key-{k}" for k in element_keys)
+    st.markdown(f"""
+        <style>
+            {selectors} {{
+                background: rgba(255, 255, 255, 0.88);
+                backdrop-filter: blur(16px);
+                -webkit-backdrop-filter: blur(16px);
+                border: 1px solid var(--upa-border);
+                border-radius: 22px;
+                padding: 26px 30px 20px;
+                margin: 6px auto 14px;
+                max-width: {max_width};
+                box-shadow: 0 24px 54px rgba(50, 60, 120, 0.12), 0 4px 12px rgba(50, 60, 120, 0.06);
+                transition: box-shadow 0.35s var(--upa-ease), transform 0.35s var(--upa-ease), border-color 0.35s var(--upa-ease);
+                animation: upa-fade-up 0.6s var(--upa-ease) both;
+            }}
+            {selectors}:hover {{
+                transform: translateY(-3px);
+                border-color: var(--upa-indigo-border);
+                box-shadow: 0 30px 64px rgba(50, 60, 120, 0.16), 0 6px 16px rgba(50, 60, 120, 0.08);
+            }}
+            {selectors} input {{
+                background: var(--upa-surface-2) !important;
+            }}
+            {selectors} input:focus {{
+                background: #FFFFFF !important;
+            }}
+        </style>
     """, unsafe_allow_html=True)
 
 

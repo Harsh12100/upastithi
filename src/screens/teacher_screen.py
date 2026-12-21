@@ -1,6 +1,6 @@
 import streamlit as st
 
-from src.ui.base_layout import style_background_dashboard, style_base_layout
+from src.ui.base_layout import style_background_dashboard, style_base_layout, style_login_panel
 
 from src.components.header import header_dashboard, portal_topbar
 from src.components.subject_card import subject_card
@@ -297,7 +297,36 @@ def login_teacher(username, password):
 def teacher_screen_login():
     portal_topbar("Teacher")
 
-    st.header('Login using password')
+    st.markdown("""
+        <div style="text-align:center; margin: 6px 0 18px;">
+            <div style="
+                width: 64px; height: 64px; margin: 0 auto 14px;
+                border-radius: 20px;
+                background: linear-gradient(135deg, #EEF0FE 0%, #E3E7FD 100%);
+                border: 1px solid var(--upa-indigo-border);
+                display: flex; align-items: center; justify-content: center;
+                font-size: 28px;
+                animation: upa-fade-up 0.55s var(--upa-ease) both;
+            \">👋</div>
+            <h2 style="
+                font-family: 'Sora', sans-serif;
+                font-size: 1.6rem; font-weight: 700;
+                color: var(--upa-text); letter-spacing: -0.6px; margin: 0 0 6px 0;
+                animation: upa-fade-up 0.55s var(--upa-ease) 0.06s both;
+            \">Welcome back</h2>
+            <p style="
+                color: var(--upa-text-2); font-size: 0.925rem;
+                font-family: 'Inter', sans-serif; margin: 0;
+                animation: upa-fade-up 0.55s var(--upa-ease) 0.12s both;
+            \">Sign in to your teacher workspace to continue</p>
+        </div>
+    """, unsafe_allow_html=True)
+
+    style_login_panel([
+        'teacher_login_username', 'teacher_login_password',
+        'toggle_teacher_password', 'teacher_login_submit',
+        'teacher_create_account',
+    ])
 
     teacher_username = st.text_input("Enter username", placeholder="Enter username", key="teacher_login_username")
     password_visible = st.session_state.get("show_teacher_password", False)
@@ -317,6 +346,11 @@ def teacher_screen_login():
             border-radius: 12px !important;
             background: var(--upa-surface) !important;
             border: 1px solid var(--upa-border-strong) !important;
+            transition: border-color 0.25s var(--upa-ease), box-shadow 0.25s var(--upa-ease) !important;
+        }
+        .st-key-toggle_teacher_password button:hover {
+            border-color: var(--upa-indigo) !important;
+            box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.10) !important;
         }
         .st-key-toggle_teacher_password button p {
             font-family: "Material Symbols Outlined" !important;
@@ -377,7 +411,37 @@ def register_teacher(teacher_username, teacher_name, teacher_pass, teacher_pass_
 def teacher_screen_register():
     portal_topbar("Teacher")
 
-    st.header('Register your teacher profile')
+    st.markdown("""
+        <div style="text-align:center; margin: 6px 0 18px;">
+            <div style="
+                width: 64px; height: 64px; margin: 0 auto 14px;
+                border-radius: 20px;
+                background: linear-gradient(135deg, #EEF0FE 0%, #E3E7FD 100%);
+                border: 1px solid var(--upa-indigo-border);
+                display: flex; align-items: center; justify-content: center;
+                font-size: 28px;
+                animation: upa-fade-up 0.55s var(--upa-ease) both;
+            \">🚀</div>
+            <h2 style="
+                font-family: 'Sora', sans-serif;
+                font-size: 1.6rem; font-weight: 700;
+                color: var(--upa-text); letter-spacing: -0.6px; margin: 0 0 6px 0;
+                animation: upa-fade-up 0.55s var(--upa-ease) 0.06s both;
+            \">Create your account</h2>
+            <p style="
+                color: var(--upa-text-2); font-size: 0.925rem;
+                font-family: 'Inter', sans-serif; margin: 0;
+                animation: upa-fade-up 0.55s var(--upa-ease) 0.12s both;
+            \">Set up your teacher profile in under a minute</p>
+        </div>
+    """, unsafe_allow_html=True)
+
+    style_login_panel([
+        'teacher_register_username', 'teacher_register_name',
+        'register_teacher_password', 'confirm_teacher_password',
+        'toggle_register_password', 'toggle_confirm_password',
+        'teacher_register_submit', 'teacher_back_to_login',
+    ])
 
     teacher_username = st.text_input("Enter username", placeholder="Choose a username", key="teacher_register_username")
     teacher_name = st.text_input("Enter name", placeholder="Your name", key="teacher_register_name")
@@ -399,6 +463,12 @@ def teacher_screen_register():
             min-height: 48px !important; width: 48px !important; padding: 0 !important;
             border-radius: 12px !important; background: var(--upa-surface) !important;
             border: 1px solid var(--upa-border-strong) !important;
+            transition: border-color 0.25s var(--upa-ease), box-shadow 0.25s var(--upa-ease) !important;
+        }
+        .st-key-toggle_register_password button:hover,
+        .st-key-toggle_confirm_password button:hover {
+            border-color: var(--upa-indigo) !important;
+            box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.10) !important;
         }
         .st-key-toggle_register_password button p,
         .st-key-toggle_confirm_password button p {

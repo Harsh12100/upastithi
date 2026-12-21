@@ -130,7 +130,30 @@ def student_screen():
 
     portal_topbar("Student")
 
-    st.header('Sign in with face')
+    st.markdown("""
+        <div style="text-align:center; margin: 6px 0 18px;">
+            <div style="
+                width: 64px; height: 64px; margin: 0 auto 14px;
+                border-radius: 20px;
+                background: linear-gradient(135deg, #EEF0FE 0%, #E3E7FD 100%);
+                border: 1px solid var(--upa-indigo-border);
+                display: flex; align-items: center; justify-content: center;
+                font-size: 28px;
+                animation: upa-fade-up 0.55s var(--upa-ease) both;
+            \">🤳</div>
+            <h2 style="
+                font-family: 'Sora', sans-serif;
+                font-size: 1.6rem; font-weight: 700;
+                color: var(--upa-text); letter-spacing: -0.6px; margin: 0 0 6px 0;
+                animation: upa-fade-up 0.55s var(--upa-ease) 0.06s both;
+            \">Sign in with your face</h2>
+            <p style="
+                color: var(--upa-text-2); font-size: 0.925rem;
+                font-family: 'Inter', sans-serif; margin: 0;
+                animation: upa-fade-up 0.55s var(--upa-ease) 0.12s both;
+            \">Quick, secure and touch-free — no passwords needed</p>
+        </div>
+    """, unsafe_allow_html=True)
 
     ring_light_on = st.toggle("Screen Glow", value=True, key="student_ring_light")
     ring_style = "border: 5px solid #6366F1; box-shadow: 0 0 18px 4px rgba(99, 102, 241, 0.28), 0 0 36px 10px rgba(99, 102, 241, 0.14);" if ring_light_on else "border: 3px solid var(--upa-border-strong); box-shadow: var(--upa-shadow-md);"
@@ -140,9 +163,14 @@ def student_screen():
         div[data-testid="stCameraInput"] {{
             box-sizing: border-box !important; width: min(100%, 650px) !important;
             margin: 8px auto 16px !important; padding: 8px !important;
-            border-radius: 28px !important; background: var(--upa-surface) !important;
-            {ring_style} transition: box-shadow .3s var(--upa-ease), border .3s var(--upa-ease);
+            border-radius: 28px !important; background: rgba(255, 255, 255, 0.88) !important;
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            {ring_style} transition: box-shadow .3s var(--upa-ease), border .3s var(--upa-ease), transform .3s var(--upa-ease);
             animation: upa-fade-up 0.55s var(--upa-ease) both;
+        }}
+        div[data-testid="stCameraInput"]:hover {{
+            transform: translateY(-3px);
         }}
         div[data-testid="stCameraInput"] video {{
             width: 100% !important; max-height: 48vh !important; object-fit: contain !important;
