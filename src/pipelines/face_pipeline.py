@@ -36,7 +36,7 @@ def get_face_embeddings(image_np):
         encodings.append(np.array(face_descriptor))
     return encodings
 
-@st.cache_resource
+@st.cache_resource(show_spinner=False)
 def get_trained_model():
     X = []
     y = []
@@ -76,9 +76,11 @@ def train_classifier():
 
 def predict_attendance(class_image_np):
     encodings = get_face_embeddings(class_image_np)
-
     detected_student = {}
 
+    # Reject empty or multi-face captures before querying Supabase or matching.
+    if len(encodings) != 1:
+        return detected_student, [], len(encodings)
 
     model_data = get_trained_model()
 
@@ -90,20 +92,14 @@ def predict_attendance(class_image_np):
     y_train = model_data['y']
 
     all_students = sorted(list(set(y_train)))
+    encoding = encodings[0]
+    predicted_id = clf.predict([encoding])[0] if len(all_students) >= 2 else all_students[0]
 
-    for encoding in encodings:
-        if len(all_students)>= 2:
-            predicted_id = clf.predict([encoding])[0]
-        else:
-            predicted_id = all_students[0]
+    student_samples = [sample for sample, label in zip(X_train, y_train) if label == predicted_id]
+    best_match_score = min(np.linalg.norm(sample - encoding) for sample in student_samples)
+    resemblance_threshold = 0.6
 
-        student_embedding = X_train[y_train.index(predicted_id)]
-
-        best_match_score = np.linalg.norm(student_embedding - encoding)
-
-        resemblance_threshold = 0.6
-
-        if best_match_score <= resemblance_threshold:
-            detected_student[predicted_id] = True
+    if best_match_score <= resemblance_threshold:
+        detected_student[predicted_id] = True
     return detected_student, all_students, len(encodings)
 

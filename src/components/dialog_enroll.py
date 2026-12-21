@@ -6,6 +6,11 @@ import time
 
 @st.dialog("Enroll in Subject")
 def enroll_dialog():
+    student_data = st.session_state.get("student_data")
+    if not isinstance(student_data, dict) or not student_data.get("id"):
+        st.error("Your student session has expired. Please log in again before enrolling.")
+        return
+
     st.write('Enter the subject code provided by your teacher to enroll')
     join_code = st.text_input('Subject Code', placeholder='Eg. CS101')
 
@@ -21,7 +26,7 @@ def enroll_dialog():
                 subject = res.data[0]
 
                 # ✅ FIX 2: student_id → id
-                student_id = st.session_state.student_data['id']
+                student_id = student_data['id']
 
                 # ✅ FIX 3: subject_id → subject['id']
                 check = supabase.table('subject_students') \

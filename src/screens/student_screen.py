@@ -2,9 +2,8 @@ import streamlit as st
 
 from src.ui.base_layout import style_background_dashboard, style_base_layout
 
-from src.components.header import header_dashboard
-from src.components.footer import footer_dashboard
-from PIL import Image
+from src.components.header import header_dashboard, portal_topbar
+from PIL import Image, ImageEnhance, ImageOps
 import numpy as np
 from src.pipelines.face_pipeline import predict_attendance, get_face_embeddings, train_classifier
 from src.pipelines.voice_pipeline import get_voice_embedding
@@ -40,19 +39,31 @@ def register_voice_dialog(student_id):
 
 
 def student_dashboard():
-    student_data = st.session_state.student_data
-    student_id = student_data['id']
+    student_data = st.session_state.get("student_data")
+    if not isinstance(student_data, dict) or not student_data.get("id"):
+        st.session_state.student_data = None
+        st.session_state.is_logged_in = False
+        st.session_state.user_role = None
+        return
+    student_id = student_data["id"]
     c1, c2 = st.columns(2, vertical_alignment='center', gap='xxlarge')
     with c1:
-        header_dashboard()
-    with c2:
-        st.subheader(f"Welcome, {student_data['name']}")
-        if st.button("Logout", type='secondary', key='loginbackbtn', shortcut="control+backspace"):
-            st.session_state['is_logged_in'] = False
-            del st.session_state.student_data
+        if st.button("← Home", type="tertiary", key="student_dashboard_home"):
+            st.session_state.login_type = None
+            st.session_state.student_data = None
+            st.session_state.is_logged_in = False
             st.rerun()
-
-    st.space()
+        header_dashboard()
+        st.caption("Student portal")
+    with c2:
+        welcome_col, logout_col = st.columns([3, 1], vertical_alignment="center", gap="small")
+        with welcome_col:
+            st.subheader(f"Welcome, {student_data['name']}")
+        with logout_col:
+            if st.button("Logout", type='secondary', key='loginbackbtn', shortcut="control+backspace", use_container_width=True):
+                st.session_state['is_logged_in'] = False
+                del st.session_state.student_data
+                st.rerun()
 
     c1, c2 = st.columns(2)
     with c1:
@@ -106,7 +117,6 @@ def student_dashboard():
                 ],
                 footer_callback=unenroll_button
             )
-    footer_dashboard()
 
 
 def student_screen():
@@ -114,51 +124,120 @@ def student_screen():
     style_background_dashboard()
     style_base_layout()
 
-    if "student_data" in st.session_state:
+    if st.session_state.get("student_data"):
         student_dashboard()
         return
 
-    c1, c2 = st.columns(2, vertical_alignment='center', gap='xxlarge')
-    with c1:
-        header_dashboard()
-    with c2:
-        if st.button("Go back to Home", type='secondary', key='loginbackbtn', shortcut="control+backspace"):
-            st.session_state['login_type'] = None
-            st.rerun()
+    portal_topbar("Student")
 
-    st.header('Login using FaceID')
-    st.space()
-    st.space()
+    st.header('Sign in with face')
 
-    show_registration = False
-    photo_source = st.camera_input("Position your face in the center")
+    ring_light_on = st.toggle("Screen Glow", value=True, key="student_ring_light")
+    ring_style = "border: 5px solid #7774cf; box-shadow: 0 0 12px 2px rgba(137,133,220,.34), 0 0 28px 8px rgba(105,101,181,.18);" if ring_light_on else "border: 3px solid #42485d; box-shadow: 0 0 8px 2px rgba(5,8,18,.16);"
+    preview_filter = "brightness(1.35) contrast(1.08)" if ring_light_on else "none"
+    st.markdown(f"""
+        <style>
+        div[data-testid="stCameraInput"] {{
+            box-sizing: border-box !important; width: min(100%, 650px) !important;
+            margin: 8px auto 16px !important; padding: 8px !important;
+            border-radius: 28px !important; background: #191d2a !important;
+            {ring_style} transition: box-shadow .25s ease, border .25s ease;
+        }}
+        div[data-testid="stCameraInput"] video {{
+            width: 100% !important; max-height: 48vh !important; object-fit: contain !important;
+            border-radius: 22px !important; filter: {preview_filter};
+        }}
+        </style>
+    """, unsafe_allow_html=True)
 
-    if photo_source:
-        img = np.array(Image.open(photo_source))
+    def prepare_face_image(source):
+        captured = Image.open(source).convert("RGB")
+        brightness = float(np.asarray(captured).mean())
+        factor = min(2.6, max(1.0, 112.0 / max(brightness, 1.0)))
+        prepared = ImageOps.autocontrast(ImageEnhance.Brightness(captured).enhance(factor), cutoff=1)
+        array = np.asarray(prepared)
+        gray = array.astype(np.float32).mean(axis=2)
+        laplacian = (
+            4 * gray[1:-1, 1:-1]
+            - gray[:-2, 1:-1] - gray[2:, 1:-1]
+            - gray[1:-1, :-2] - gray[1:-1, 2:]
+        )
+        if float(array.mean()) < 38:
+            return None, "The photo is still too dark to verify. Turn on Screen Glow or move closer to a light source."
+        if float(laplacian.var()) < 8:
+            return None, "The photo looks blurry. Hold still and capture again."
+        return array, None
 
-        with st.spinner('AI is scanning..'):
-            detected, all_ids, num_faces = predict_attendance(img)
+    show_registration = st.session_state.get("verified_face_image") is not None
+    if not show_registration:
+        st.caption("Center your face, capture once, then turn your head slightly left for the liveness check.")
+        st.session_state.setdefault("face_capture_attempt", 0)
+        attempt = st.session_state.face_capture_attempt
+        first_photo = st.camera_input("Center your face", key=f"student_face_capture_{attempt}")
+        liveness_reference = st.session_state.get("face_liveness_reference")
 
-            if num_faces == 0:
-                st.warning('Face not found!')
-            elif num_faces > 1:
-                st.warning('Multiple faces found')
+        if liveness_reference is None and first_photo:
+            img, quality_error = prepare_face_image(first_photo)
+            if quality_error:
+                st.warning(quality_error)
             else:
-                if detected:
-                    student_id = list(detected.keys())[0]
-                    all_students = get_all_students()
-                    student = next((s for s in all_students if s['id'] == student_id), None)
-
-                    if student:
-                        st.session_state.is_logged_in = True
-                        st.session_state.user_role = 'student'
-                        st.session_state.student_data = student
-                        st.toast(f'Welcome Back {student["name"]}')
-                        time.sleep(1)
-                        st.rerun()
+                embeddings = get_face_embeddings(img)
+                if len(embeddings) == 0:
+                    st.warning("Face not found. Center your face and try again.")
+                elif len(embeddings) > 1:
+                    st.warning("More than one face was found. Capture with only your face in view.")
                 else:
-                    st.info('Face not recognized! You might be a new student!')
-                    show_registration = True
+                    st.session_state.face_liveness_reference = embeddings[0].tolist()
+                    st.rerun()
+
+        elif liveness_reference is not None:
+            st.info("For liveness, turn your head slightly left and capture a second photo.")
+            attempt = st.session_state.face_capture_attempt
+            liveness_photo = st.camera_input("Turn slightly left and capture", key=f"student_liveness_capture_{attempt}")
+            if st.button("Start over", type="tertiary", key=f"restart_face_liveness_{attempt}"):
+                st.session_state.pop("face_liveness_reference", None)
+                st.session_state.face_capture_attempt += 1
+                st.rerun()
+
+            if liveness_photo:
+                img, quality_error = prepare_face_image(liveness_photo)
+                if quality_error:
+                    st.warning(quality_error)
+                else:
+                    embeddings = get_face_embeddings(img)
+                    if len(embeddings) != 1:
+                        st.warning("Capture one clear face to finish verification.")
+                    else:
+                        reference = np.asarray(liveness_reference, dtype=np.float64)
+                        movement = float(np.linalg.norm(reference - embeddings[0]))
+                        if movement < 0.015:
+                            st.warning("I could not confirm the head movement. Turn slightly left and capture again.")
+                        else:
+                            st.session_state.verified_face_image = img.tolist()
+                            st.session_state.pop("face_liveness_reference", None)
+                            show_registration = True
+                            with st.spinner("Verifying your face..."):
+                                try:
+                                    detected, all_ids, num_faces = predict_attendance(img)
+                                except Exception as exc:
+                                    st.error("Could not connect to the attendance database. Check your internet connection and try again.")
+                                    st.exception(exc)
+                                    return
+
+                            if detected:
+                                student_id = list(detected.keys())[0]
+                                all_students = get_all_students()
+                                student = next((item for item in all_students if item["id"] == student_id), None)
+                                if student:
+                                    st.session_state.is_logged_in = True
+                                    st.session_state.user_role = "student"
+                                    st.session_state.student_data = student
+                                    st.session_state.pop("verified_face_image", None)
+                                    st.toast(f"Welcome back, {student['name']}")
+                                    time.sleep(1)
+                                    st.rerun()
+                            else:
+                                st.info("Face not recognized. You can register this profile below.")
 
     if show_registration:
         with st.container(border=True):
@@ -177,7 +256,7 @@ def student_screen():
             if st.button('Create Account', type='primary', use_container_width=True):
                 if new_name:
                     with st.spinner('Creating profile..'):
-                        img = np.array(Image.open(photo_source))
+                        img = np.asarray(st.session_state.get("verified_face_image"))
                         encodings = get_face_embeddings(img)
                         if encodings:
                             face_emb = encodings[0].tolist()
@@ -193,6 +272,7 @@ def student_screen():
                                 st.session_state.is_logged_in = True
                                 st.session_state.user_role = 'student'
                                 st.session_state.student_data = response_data[0]
+                                st.session_state.pop("verified_face_image", None)
                                 st.toast(f'Profile Created! Hi {new_name}!')
                                 time.sleep(1)
                                 st.rerun()
@@ -201,4 +281,3 @@ def student_screen():
                 else:
                     st.warning('Please enter your name!')
 
-    footer_dashboard()

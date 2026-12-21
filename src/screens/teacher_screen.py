@@ -2,8 +2,7 @@ import streamlit as st
 
 from src.ui.base_layout import style_background_dashboard, style_base_layout
 
-from src.components.header import header_dashboard
-from src.components.footer import footer_dashboard
+from src.components.header import header_dashboard, portal_topbar
 from src.components.subject_card import subject_card
 from src.database.db import check_teacher_exists, create_teacher, teacher_login, get_teacher_subjects, get_attendance_for_teacher
 from src.components.dialog_create_subject import create_subject_dialog
@@ -39,15 +38,22 @@ def teacher_dashboard():
     teacher_data = st.session_state.teacher_data
     c1, c2 = st.columns(2, vertical_alignment='center', gap='xxlarge')
     with c1:
-        header_dashboard()
-    with c2:
-        st.subheader(f"Welcome, {teacher_data['name']}")
-        if st.button("Logout", type='secondary', key='loginbackbtn', shortcut="control+backspace"):
-            st.session_state['is_logged_in'] = False
-            del st.session_state.teacher_data
+        if st.button("← Home", type="tertiary", key="teacher_dashboard_home"):
+            st.session_state.login_type = None
+            st.session_state.teacher_data = None
+            st.session_state.is_logged_in = False
             st.rerun()
-
-    st.space()
+        header_dashboard()
+        st.caption("Teacher portal")
+    with c2:
+        welcome_col, logout_col = st.columns([3, 1], vertical_alignment="center", gap="small")
+        with welcome_col:
+            st.subheader(f"Welcome, {teacher_data['name']}")
+        with logout_col:
+            if st.button("Logout", type='secondary', key='loginbackbtn', shortcut="control+backspace", use_container_width=True):
+                st.session_state['is_logged_in'] = False
+                del st.session_state.teacher_data
+                st.rerun()
 
     if "current_teacher_tab" not in st.session_state:
         st.session_state.current_teacher_tab = 'take_attendance'
@@ -81,7 +87,6 @@ def teacher_dashboard():
     if st.session_state.current_teacher_tab == "attendance_records":
         teacher_tab_attendance_records()
 
-    footer_dashboard()
 
 
 def teacher_tab_take_attendance():
@@ -278,46 +283,75 @@ def login_teacher(username, password):
 
 
 def teacher_screen_login():
-    c1, c2 = st.columns(2, vertical_alignment='center', gap='xxlarge')
-    with c1:
-        header_dashboard()
-    with c2:
-        if st.button("Go back to Home", type='secondary', key='loginbackbtn', shortcut="control+backspace"):
-            st.session_state['login_type'] = None
-            st.rerun()
+    portal_topbar("Teacher")
 
     st.header('Login using password')
-    st.space()
-    st.space()
 
-    teacher_username = st.text_input("Enter username", placeholder='ananyaroy')
-    teacher_pass = st.text_input("Enter password", type='password', placeholder="Enter password")
+    teacher_username = st.text_input("Enter username", placeholder="Enter username", key="teacher_login_username")
+    password_visible = st.session_state.get("show_teacher_password", False)
+    st.markdown("""
+        <style>
+        @import url('https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined');
+        .st-key-teacher_login_username, .st-key-teacher_login_password,
+        .st-key-toggle_teacher_password, .st-key-teacher_login_submit,
+        .st-key-teacher_create_account { max-width: 520px !important; margin-left: auto !important; margin-right: auto !important; }
+        .st-key-teacher_login_password input {
+            -webkit-text-security: disc;
+        }
+        .st-key-toggle_teacher_password button {
+            min-height: 48px !important;
+            width: 48px !important;
+            padding: 0 !important;
+            border-radius: 12px !important;
+            background: #292d42 !important;
+            border: 1px solid #454b60 !important;
+        }
+        .st-key-toggle_teacher_password button p {
+            font-family: "Material Symbols Outlined" !important;
+            font-size: 24px !important;
+            font-variation-settings: "FILL" 0, "wght" 400, "GRAD" 0, "opsz" 24;
+        }
+        </style>
+    """, unsafe_allow_html=True)
+    if password_visible:
+        st.markdown("<style>.st-key-teacher_login_password input { -webkit-text-security: none !important; }</style>", unsafe_allow_html=True)
+    password_col, toggle_col = st.columns([20, 1], vertical_alignment="bottom", gap="small")
+    with password_col:
+        teacher_pass = st.text_input(
+            "Enter password",
+            type="default",
+            placeholder="Enter password",
+            key="teacher_login_password",
+        )
+    with toggle_col:
+        if st.button(
+            "visibility_off" if password_visible else "visibility",
+            key="toggle_teacher_password",
+            help="Hide password" if password_visible else "Show password",
+            type="tertiary",
+        ):
+            st.session_state.show_teacher_password = not password_visible
+            st.rerun()
 
-    st.divider()
+    if st.button('Login', type='primary', shortcut='control+enter', use_container_width=True, key='teacher_login_submit'):
+        if login_teacher(teacher_username, teacher_pass):
+            st.toast("Welcome back!", icon="👋")
+            import time
+            time.sleep(1)
+            st.rerun()
+        else:
+            st.error("Invalid username and password combo")
 
-    btnc1, btnc2 = st.columns(2)
-    with btnc1:
-        if st.button('Login', shortcut='control+enter', use_container_width=True):
-            if login_teacher(teacher_username, teacher_pass):
-                st.toast("Welcome back!", icon="👋")
-                import time
-                time.sleep(1)
-                st.rerun()
-            else:
-                st.error("Invalid username and password combo")
+    if st.button('Create an account', type="tertiary", use_container_width=True, key='teacher_create_account'):
+        st.session_state.teacher_login_type = 'register'
 
-    with btnc2:
-        if st.button('Register Instead', type="primary", use_container_width=True):
-            st.session_state.teacher_login_type = 'register'
-
-    footer_dashboard()
 
 
 def register_teacher(teacher_username, teacher_name, teacher_pass, teacher_pass_confirm):
     if not teacher_username or not teacher_name or not teacher_pass:
         return False, "All Fields are required!"
     if check_teacher_exists(teacher_username):
-        return False, "Username already taken"
+        return False, "This username already has an account. Choose Login Instead to sign in, or use a different username to register."
     if teacher_pass != teacher_pass_confirm:
         return False, "Password doesn't match"
     try:
@@ -329,40 +363,70 @@ def register_teacher(teacher_username, teacher_name, teacher_pass, teacher_pass_
 
 
 def teacher_screen_register():
-    c1, c2 = st.columns(2, vertical_alignment='center', gap='xxlarge')
-    with c1:
-        header_dashboard()
-    with c2:
-        if st.button("Go back to Home", type='secondary', key='loginbackbtn', shortcut="control+backspace"):
-            st.session_state['login_type'] = None
-            st.rerun()
+    portal_topbar("Teacher")
 
     st.header('Register your teacher profile')
-    st.space()
-    st.space()
 
-    teacher_username = st.text_input("Enter username", placeholder='ananyaroy')
-    teacher_name = st.text_input("Enter name", placeholder='Ananya Roy')
-    teacher_pass = st.text_input("Enter password", type='password', placeholder="Enter password")
-    teacher_pass_confirm = st.text_input("Confirm your password", type='password', placeholder="Enter password")
+    teacher_username = st.text_input("Enter username", placeholder="Choose a username", key="teacher_register_username")
+    teacher_name = st.text_input("Enter name", placeholder="Your name", key="teacher_register_name")
+    register_password_visible = st.session_state.get("show_register_password", False)
+    confirm_password_visible = st.session_state.get("show_confirm_password", False)
+    st.markdown("""
+        <style>
+        @import url('https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined');
+        .st-key-teacher_register_username, .st-key-teacher_register_name,
+        .st-key-register_teacher_password, .st-key-confirm_teacher_password,
+        .st-key-toggle_register_password, .st-key-toggle_confirm_password,
+        .st-key-teacher_register_submit, .st-key-teacher_back_to_login {
+            max-width: 520px !important; margin-left: auto !important; margin-right: auto !important;
+        }
+        .st-key-register_teacher_password input,
+        .st-key-confirm_teacher_password input { -webkit-text-security: disc; }
+        .st-key-toggle_register_password button,
+        .st-key-toggle_confirm_password button {
+            min-height: 48px !important; width: 48px !important; padding: 0 !important;
+            border-radius: 12px !important; background: #292d42 !important;
+            border: 1px solid #454b60 !important;
+        }
+        .st-key-toggle_register_password button p,
+        .st-key-toggle_confirm_password button p {
+            font-family: "Material Symbols Outlined" !important; font-size: 24px !important;
+            font-variation-settings: "FILL" 0, "wght" 400, "GRAD" 0, "opsz" 24;
+        }
+        </style>
+    """, unsafe_allow_html=True)
+    if register_password_visible:
+        st.markdown("<style>.st-key-register_teacher_password input { -webkit-text-security: none !important; }</style>", unsafe_allow_html=True)
+    if confirm_password_visible:
+        st.markdown("<style>.st-key-confirm_teacher_password input { -webkit-text-security: none !important; }</style>", unsafe_allow_html=True)
 
-    st.divider()
+    pass_col, pass_eye_col = st.columns([20, 1], vertical_alignment="bottom", gap="small")
+    with pass_col:
+        teacher_pass = st.text_input("Enter password", type="default", placeholder="Enter password", key="register_teacher_password")
+    with pass_eye_col:
+        if st.button("visibility_off" if register_password_visible else "visibility", key="toggle_register_password", help="Hide password" if register_password_visible else "Show password", type="tertiary"):
+            st.session_state.show_register_password = not register_password_visible
+            st.rerun()
 
-    btnc1, btnc2 = st.columns(2)
-    with btnc1:
-        if st.button('Register now', shortcut='control+enter', use_container_width=True):
-            success, message = register_teacher(teacher_username, teacher_name, teacher_pass, teacher_pass_confirm)
-            if success:
-                st.success(message)
-                import time
-                time.sleep(2)
-                st.session_state.teacher_login_type = "login"
-                st.rerun()
-            else:
-                st.error(message)
+    confirm_col, confirm_eye_col = st.columns([20, 1], vertical_alignment="bottom", gap="small")
+    with confirm_col:
+        teacher_pass_confirm = st.text_input("Confirm your password", type="default", placeholder="Enter password", key="confirm_teacher_password")
+    with confirm_eye_col:
+        if st.button("visibility_off" if confirm_password_visible else "visibility", key="toggle_confirm_password", help="Hide password" if confirm_password_visible else "Show password", type="tertiary"):
+            st.session_state.show_confirm_password = not confirm_password_visible
+            st.rerun()
 
-    with btnc2:
-        if st.button('Login Instead', type="primary", use_container_width=True):
-            st.session_state.teacher_login_type = 'login'
+    if st.button('Register now', type='primary', shortcut='control+enter', use_container_width=True, key='teacher_register_submit'):
+        success, message = register_teacher(teacher_username, teacher_name, teacher_pass, teacher_pass_confirm)
+        if success:
+            st.success(message)
+            import time
+            time.sleep(2)
+            st.session_state.teacher_login_type = "login"
+            st.rerun()
+        else:
+            st.error(message)
 
-    footer_dashboard()
+    if st.button('Back to login', type="tertiary", use_container_width=True, key='teacher_back_to_login'):
+        st.session_state.teacher_login_type = 'login'
+

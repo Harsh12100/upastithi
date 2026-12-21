@@ -6,6 +6,7 @@ from src.screens.teacher_screen import teacher_screen
 from src.screens.student_screen import student_screen
 
 from src.components.dialog_auto_enroll import auto_enroll_dialog
+from src.components.footer import footer_dashboard
 
 def main():
     st.set_page_config(
@@ -15,6 +16,9 @@ def main():
 )
     if 'login_type' not in st.session_state:
         st.session_state['login_type'] = None
+
+    if 'student_data' not in st.session_state:
+        st.session_state['student_data'] = None
 
     match st.session_state['login_type']:
         case 'teacher':
@@ -26,6 +30,7 @@ def main():
         case None:
             home_screen()
 
+    footer_dashboard()
 
     join_code = st.query_params.get('join-code')
     if join_code:
