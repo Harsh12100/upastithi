@@ -133,15 +133,16 @@ def student_screen():
     st.header('Sign in with face')
 
     ring_light_on = st.toggle("Screen Glow", value=True, key="student_ring_light")
-    ring_style = "border: 5px solid #7774cf; box-shadow: 0 0 12px 2px rgba(137,133,220,.34), 0 0 28px 8px rgba(105,101,181,.18);" if ring_light_on else "border: 3px solid #42485d; box-shadow: 0 0 8px 2px rgba(5,8,18,.16);"
-    preview_filter = "brightness(1.35) contrast(1.08)" if ring_light_on else "none"
+    ring_style = "border: 5px solid #6366F1; box-shadow: 0 0 18px 4px rgba(99, 102, 241, 0.28), 0 0 36px 10px rgba(99, 102, 241, 0.14);" if ring_light_on else "border: 3px solid var(--upa-border-strong); box-shadow: var(--upa-shadow-md);"
+    preview_filter = "brightness(1.08) contrast(1.04)" if ring_light_on else "none"
     st.markdown(f"""
         <style>
         div[data-testid="stCameraInput"] {{
             box-sizing: border-box !important; width: min(100%, 650px) !important;
             margin: 8px auto 16px !important; padding: 8px !important;
-            border-radius: 28px !important; background: #191d2a !important;
-            {ring_style} transition: box-shadow .25s ease, border .25s ease;
+            border-radius: 28px !important; background: var(--upa-surface) !important;
+            {ring_style} transition: box-shadow .3s var(--upa-ease), border .3s var(--upa-ease);
+            animation: upa-fade-up 0.55s var(--upa-ease) both;
         }}
         div[data-testid="stCameraInput"] video {{
             width: 100% !important; max-height: 48vh !important; object-fit: contain !important;

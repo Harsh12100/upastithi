@@ -3,32 +3,40 @@ import streamlit as st
 
 def header_home():
     st.markdown("""
-        <div style="display:flex; flex-direction:column; align-items:center; justify-content:center; margin-bottom:12px; margin-top:4px;">
+        <div style="
+            display:flex; flex-direction: column;
+            align-items: center; justify-content: center;
+            margin-bottom: 20px; margin-top: 8px;
+            animation: upa-fade-up 0.6s var(--upa-ease) both;
+        ">
             <div style="
-                background: #7774cf;
-                width: 48px; height: 48px;
+                background: linear-gradient(135deg, #4F46E5 0%, #4338CA 100%);
+                width: 56px; height: 56px;
                 border-radius: 20px;
                 display: flex; align-items: center; justify-content: center;
-                font-size: 24px;
-                box-shadow: 0 6px 18px rgba(91,87,170,0.24);
-                margin-bottom: 8px;
+                font-size: 26px;
+                color: #FFFFFF;
+                box-shadow: 0 8px 22px rgba(79, 70, 229, 0.32);
+                margin-bottom: 14px;
+                animation: upa-pulse-ring 2.6s ease-out infinite;
             ">✦</div>
             <h1 style="
-                font-family: 'Syne', sans-serif !important;
-                font-size: 2.2rem !important;
+                font-family: 'Sora', sans-serif !important;
+                font-size: 2.6rem !important;
                 font-weight: 800 !important;
-                color: #e1e3eb !important;
-                letter-spacing: -1px;
+                color: var(--upa-text) !important;
+                letter-spacing: -1.5px;
                 margin: 0;
                 text-align: center;
             ">Upastithi</h1>
             <p style="
-                color: #aeb4c3;
-                font-size: 0.95rem;
-                margin-top: 6px;
-                font-family: 'DM Sans', sans-serif;
+                color: var(--upa-text-2);
+                font-size: 1rem;
+                margin-top: 8px;
+                font-family: 'Inter', sans-serif;
                 text-align: center;
-            ">AI-Powered Attendance System</p>
+                letter-spacing: 0.01em;
+            ">AI-Powered Attendance, reimagined</p>
         </div>
     """, unsafe_allow_html=True)
 
@@ -37,33 +45,36 @@ def header_dashboard():
     st.markdown("""
         <div style="display:flex; align-items:center; gap:12px;">
             <div style="
-                background: #7774cf;
-                width: 48px; height: 48px;
+                background: linear-gradient(135deg, #4F46E5 0%, #4338CA 100%);
+                width: 46px; height: 46px;
                 border-radius: 14px;
                 display: flex; align-items: center; justify-content: center;
-                font-size: 24px;
-                box-shadow: 0 4px 12px rgba(91,87,170,0.24);
+                font-size: 22px;
+                color: #FFFFFF;
+                box-shadow: 0 4px 14px rgba(79, 70, 229, 0.30);
                 flex-shrink: 0;
             ">✦</div>
             <div>
                 <h2 style="
-                    font-family: 'Syne', sans-serif !important;
-                    font-size: 1.4rem !important;
-                    font-weight: 800 !important;
-                    color: #e1e3eb !important;
-                    letter-spacing: -0.5px;
+                    font-family: 'Sora', sans-serif !important;
+                    font-size: 1.35rem !important;
+                    font-weight: 700 !important;
+                    color: var(--upa-text) !important;
+                    letter-spacing: -0.6px;
                     margin: 0;
-                    line-height: 1;
+                    line-height: 1.1;
                 ">Upastithi</h2>
                 <p style="
-                    color: #aeb4c3;
+                    color: var(--upa-text-3);
                     font-size: 0.75rem;
-                    margin: 2px 0 0 0;
-                    font-family: 'DM Sans', sans-serif;
+                    margin: 3px 0 0 0;
+                    font-family: 'Inter', sans-serif;
+                    letter-spacing: 0.02em;
                 ">AI Attendance</p>
             </div>
         </div>
     """, unsafe_allow_html=True)
+
 
 def portal_topbar(portal_name):
     nav_col, brand_col = st.columns([1, 3], vertical_alignment="center")

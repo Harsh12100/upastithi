@@ -60,21 +60,33 @@ def teacher_dashboard():
 
     tab1, tab2, tab3 = st.columns(3)
 
+    # Smooth active-state pill styling for the dashboard navigation tabs.
+    st.markdown("""
+        <style>
+            .st-key-tab_take_attendance button, .st-key-tab_manage_subjects button,
+            .st-key-tab_attendance_records button {
+                transition: background 0.3s var(--upa-ease), color 0.3s var(--upa-ease),
+                    box-shadow 0.3s var(--upa-ease), transform 0.2s var(--upa-ease) !important;
+                border-radius: 12px !important;
+            }
+        </style>
+    """, unsafe_allow_html=True)
+
     with tab1:
         type1 = "primary" if st.session_state.current_teacher_tab == 'take_attendance' else "tertiary"
-        if st.button('Take Attendance', type=type1, use_container_width=True):
+        if st.button('Take Attendance', type=type1, use_container_width=True, key='tab_take_attendance'):
             st.session_state.current_teacher_tab = 'take_attendance'
             st.rerun()
 
     with tab2:
         type2 = "primary" if st.session_state.current_teacher_tab == 'manage_subjects' else "tertiary"
-        if st.button('Manage Subjects', type=type2, use_container_width=True):
+        if st.button('Manage Subjects', type=type2, use_container_width=True, key='tab_manage_subjects'):
             st.session_state.current_teacher_tab = 'manage_subjects'
             st.rerun()
 
     with tab3:
         type3 = "primary" if st.session_state.current_teacher_tab == 'attendance_records' else "tertiary"
-        if st.button('Attendance Records', type=type3, use_container_width=True):
+        if st.button('Attendance Records', type=type3, use_container_width=True, key='tab_attendance_records'):
             st.session_state.current_teacher_tab = 'attendance_records'
             st.rerun()
 
@@ -303,8 +315,8 @@ def teacher_screen_login():
             width: 48px !important;
             padding: 0 !important;
             border-radius: 12px !important;
-            background: #292d42 !important;
-            border: 1px solid #454b60 !important;
+            background: var(--upa-surface) !important;
+            border: 1px solid var(--upa-border-strong) !important;
         }
         .st-key-toggle_teacher_password button p {
             font-family: "Material Symbols Outlined" !important;
@@ -385,8 +397,8 @@ def teacher_screen_register():
         .st-key-toggle_register_password button,
         .st-key-toggle_confirm_password button {
             min-height: 48px !important; width: 48px !important; padding: 0 !important;
-            border-radius: 12px !important; background: #292d42 !important;
-            border: 1px solid #454b60 !important;
+            border-radius: 12px !important; background: var(--upa-surface) !important;
+            border: 1px solid var(--upa-border-strong) !important;
         }
         .st-key-toggle_register_password button p,
         .st-key-toggle_confirm_password button p {
