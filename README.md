@@ -1,4 +1,4 @@
-# 🎓 Upastithi — AI Attendance System
+# 🎓 Upasthiti — AI Attendance System
 
 > Smart attendance powered by **Face Recognition** and **Voice AI** — fast, accurate, effortless.
 
@@ -12,7 +12,7 @@
 ## ✨ Features
 
 ### 👩‍🏫 Teacher Portal
-- Login with username & password
+- Admin login with email & password
 - Create and manage subjects
 - Take attendance using **AI face recognition** (upload classroom photos)
 - Take attendance using **Voice AI** (record classroom audio)
@@ -45,8 +45,8 @@
 
 ### 1. Clone the repository
 ```bash
-git clone https://github.com/Harsh12100/upastithi.git
-cd upastithi
+git clone https://github.com/Harsh12100/upasthiti.git
+cd upasthiti
 ```
 
 ### 2. Install dependencies
@@ -56,7 +56,7 @@ pip install -r requirements.txt
 
 ### 3. Set up Supabase
 Create a project on [supabase.com](https://supabase.com) and set up these tables:
-- `teachers` — id, username, password, name
+- `teachers` — id, username (stores the admin email), password, name
 - `students` — id, name, face_embedding, voice_embedding
 - `subjects` — id, name, subject_code, section, teacher_id
 - `subject_students` — id, subject_id, student_id, student_name
@@ -79,7 +79,7 @@ streamlit run app.py
 ## 📁 Project Structure
 
 ```
-upastithi/
+upasthiti/
 ├── app.py                  # Entry point
 ├── requirements.txt
 ├── .streamlit/

@@ -6,9 +6,9 @@ from src.database.db import create_subject
 @st.dialog("Create New Subject")
 def create_subject_dialog(teacher_id):
     st.write("Enter the details of new subject")
-    sub_id = st.text_input("Subject Code", placeholder="CS101")
-    sub_name = st.text_input("Subject Name", placeholder="Introduction to Computer Science")
-    sub_section = st.text_input("Section", placeholder="A")
+    sub_id = st.text_input("Subject Code")
+    sub_name = st.text_input("Subject Name")
+    sub_section = st.text_input("Section")
 
 
     if st.button("Create Subject Now", type='primary', width='stretch'):

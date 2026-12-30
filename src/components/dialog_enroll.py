@@ -12,7 +12,7 @@ def enroll_dialog():
         return
 
     st.write('Enter the subject code provided by your teacher to enroll')
-    join_code = st.text_input('Subject Code', placeholder='Eg. CS101')
+    join_code = st.text_input('Subject Code')
 
     if st.button('Enroll now', type='primary', width='stretch'):
         if join_code:

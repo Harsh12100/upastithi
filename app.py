@@ -10,9 +10,9 @@ from src.components.footer import footer_dashboard
 
 def main():
     st.set_page_config(
-    page_title="Upastithi",
+    page_title="Upasthiti",
     page_icon="🎓",
-    layout="centered"
+    layout="wide"
 )
     if 'login_type' not in st.session_state:
         st.session_state['login_type'] = None
